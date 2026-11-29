@@ -173,3 +173,108 @@ write_csv(
   hourly_traffic,
   "data_clean/danicka_data/hourly_traffic.csv"
 )
+
+
+# traffic speed heatmap
+
+library(tidyverse)
+hourly_traffic <- read_csv(
+  "data_clean/danicka_data/hourly_traffic.csv"
+)
+
+speed_heatmap <- hourly_traffic %>%
+  group_by(DAY_OF_WEEK, HOUR) %>%
+  summarise(
+    AVG_SPEED = weighted.mean(
+      AVG_SPEED,
+      TOTAL_READINGS,
+      na.rm = TRUE
+    ),
+    .groups = "drop"
+  )
+
+speed_heatmap$DAY_OF_WEEK <- factor(
+  speed_heatmap$DAY_OF_WEEK,
+  levels = c(
+    "Monday", "Tuesday", "Wednesday",
+    "Thursday", "Friday", "Saturday", "Sunday"
+  )
+)
+
+# Create heatmap
+speed_graph <- ggplot(
+  speed_heatmap,
+  aes(
+    x = HOUR,
+    y = DAY_OF_WEEK,
+    fill = AVG_SPEED
+  )
+) +
+  geom_tile(colour = "white", linewidth = 0.3) +
+  scale_x_continuous(
+    breaks = seq(0, 23, by = 2)
+  ) +
+  scale_fill_gradient(
+    low = "firebrick",
+    high = "lightgreen",
+    name = "Average Speed"
+  ) +
+  labs(
+    title = "Chicago Traffic Speed by Day and Hour",
+    x = "Hour of Day",
+    y = "Day of Week"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(
+      face = "bold",
+      size = 14
+    ),
+    panel.grid = element_blank()
+  )
+
+ggsave(
+  "figures/danicka_traffic/traffic_speed_heatmap.png",
+  plot = speed_graph,
+  width = 12,
+  height = 6,
+  dpi = 300
+)
+
+
+# daily traffic
+daily_traffic <- daily_traffic %>%
+  mutate(DATE = dmy(DATE))
+
+
+congestion_graph <- ggplot(
+  daily_traffic,
+  aes(x = DATE, y = ZERO_SPEED_PERCENT)
+) +
+  geom_line(linewidth = 0.6) +
+  labs(
+    title = "Daily Traffic Congestion in Chicago (2025)",
+    x = "Date",
+    y = "Zero Speed Readings (%)"
+  ) +
+  scale_x_date(
+    date_breaks = "1 month",
+    date_labels = "%b"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(
+      face = "bold",
+      size = 14
+    )
+  )
+
+print(congestion_graph)
+
+ggsave(
+  "figures/danicka_traffic/daily_traffic_congestion.png",
+  plot = congestion_graph,
+  width = 12,
+  height = 6,
+  dpi = 300
+)
