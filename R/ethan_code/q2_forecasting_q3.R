@@ -139,3 +139,19 @@ tibble(date = test$date, Actual = test$rides, `Linear + CTA` = with_cta$lm,
   labs(x = "Date, Oct to Dec 2025", y = "Trips per day") +
   guides(colour = guide_legend(nrow = 2))
 ggsave("fig7_forecast.png", width = 3.5, height = 2.6, dpi = 300, bg = "white")
+
+#forgot to add code for the margin and cost, adding here
+train_c <- filter(train, !is.na(cta_prev)) # get rid of the days without previous day CTA vals
+cost <- function(cap, rpb, rev, actual = test$rides)  # using this as the cost rule for everything, remember rev is dollar value of a missed ride
+  sum(pmax(actual - cap, 0)) * rev + sum(pmax(cap - actual, 0)) / rpb * idle_cost_bike 
+best <- function(x, f) x[which.min(sapply(x, f))]
+
+saving <- function(rpb, rev) {
+  m <- best(margins, function(m) cost(with_cta$lm_train * (1 + m), rpb, rev, train_c$rides)) # inflate the jan-sep forecast by margin then price against real, best one stays
+  k <- best(seq(min(test$rides), max(test$rides), length.out = 200), # hindsight func for the fixed fleet sizes (trying to 200)
+            function(k) cost(rep(k, nrow(test)), rpb, rev))
+  100 * (1 - cost(with_cta$lm * (1 + m), rpb, rev) / cost(rep(k, nrow(test)), rpb, rev))
+}
+
+range(outer(c(3, 6), c(2, 6), Vectorize(saving)))                # outer runs saving with those vals and we need vectorize so it can take them as vectors
+best(margins, function(m) cost(with_cta$lm * (1 + m), 4, 4))     # finally print the cheapest margin for the oct-dec with our baseline
