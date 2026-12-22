@@ -3,6 +3,9 @@
 # We're not doing rideshare data, so road speed is a stand-in for car use:
 #  lower speed = more congestion. Caveat: rain slows drivers down even without extra cars
 
+# worth noting this code makes a folder for the substitutions but im just manually moving it the my other figure folder, as
+# we all only have one folder each so far.
+
 library(tidyverse)
 library(scales)
 
@@ -165,8 +168,7 @@ p2 <- ggplot(by_rain, aes(precip_cat, pct, colour = mode, group = mode)) +
 save_plot(p2, "q2_mode_02_rain_dose_response.png")
 
 
-# Third chart: day-by-day, when Divvy falls, does CTA rise? 
-# (bikes down, CTA up) would be substitution
+# Third chart: day-by-day, when Divvy falls, does CTA rise
 
 scatter <- long |>
   filter(mode %in% c("Divvy bikes", "CTA rail", "CTA bus")) |>
@@ -248,5 +250,20 @@ p4 <- ggplot(effects, aes(estimate, fct_rev(mode), colour = mode)) +
   theme(strip.text = element_text(face = "bold", hjust = 0))
 save_plot(p4, "q2_mode_04_regression_effects.png", w = 9, h = 7)
 
+# forgot to add axes to these graphs, gonna overwrite rather than try and fix the previous one
+report_theme <- theme_minimal(base_size = 9) +
+  theme(panel.grid.minor = element_blank(), legend.position = "top",
+        legend.title = element_blank())
+
+p1r <- p1 + report_theme +
+  labs(title = NULL, subtitle = NULL, x = "Weather condition", y = "Change vs normal day") +
+  scale_x_discrete(labels = scales::label_wrap(10))
+ggsave(file.path(fig_dir, "fig5_response_report.png"), p1r,
+       width = 3.5, height = 2.8, dpi = 300, bg = "white")
+
+p3r <- p3 + report_theme +
+  labs(title = NULL, subtitle = NULL)
+ggsave(file.path(fig_dir, "fig6_scatter_report.png"), p3r,
+       width = 3.5, height = 3.2, dpi = 300, bg = "white")
 
 write_csv(daily, "data_clean/ethan_chicago_data/daily_modes_weather_2025.csv")
