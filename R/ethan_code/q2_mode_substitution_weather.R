@@ -257,7 +257,8 @@ report_theme <- theme_minimal(base_size = 9) +
 
 p1r <- p1 + report_theme +
   labs(title = NULL, subtitle = NULL, x = "Weather condition", y = "Change vs normal day") +
-  scale_x_discrete(labels = scales::label_wrap(10))
+  scale_x_discrete(labels = scales::label_wrap(10)) +
+  guides(fill = guide_legend(nrow = 2))
 ggsave(file.path(fig_dir, "fig5_response_report.png"), p1r,
        width = 3.5, height = 2.8, dpi = 300, bg = "white")
 
